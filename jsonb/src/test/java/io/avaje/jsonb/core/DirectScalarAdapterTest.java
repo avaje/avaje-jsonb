@@ -29,7 +29,7 @@ class DirectScalarAdapterTest {
   @Test
   void rejectsDirectScalarAdapters() {
     for (Class<?> type : DIRECT_SCALARS) {
-      assertThatThrownBy(() -> Jsonb.builder().add(type, adapter()))
+      assertThatThrownBy(() -> Jsonb.builder().add(type, adapter()).build())
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining(type.getTypeName());
     }
@@ -37,9 +37,9 @@ class DirectScalarAdapterTest {
 
   @Test
   void rejectsDirectScalarSuppliersAndBuilders() {
-    assertThatThrownBy(() -> Jsonb.builder().add(String.class, DirectScalarAdapterTest::adapter))
+    assertThatThrownBy(() -> Jsonb.builder().add(String.class, DirectScalarAdapterTest::adapter).build())
       .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> Jsonb.builder().add(String.class, jsonb -> adapter()))
+    assertThatThrownBy(() -> Jsonb.builder().add(String.class, jsonb -> adapter()).build())
       .isInstanceOf(IllegalArgumentException.class);
   }
 
@@ -50,6 +50,40 @@ class DirectScalarAdapterTest {
     assertThatThrownBy(() -> Jsonb.builder().add(factory).build())
       .isInstanceOf(IllegalArgumentException.class)
       .hasMessageContaining(String.class.getTypeName());
+  }
+
+  @Test
+  void allowScalarAdapters() {
+    for (Class<?> type : DIRECT_SCALARS) {
+      JsonAdapter<Object> adapter = adapter();
+      Jsonb jsonb = Jsonb.builder().add(type, adapter).allowScalarAdapters(true).build();
+
+      assertThat(jsonb.adapter(type)).isSameAs(adapter);
+    }
+  }
+
+  @Test
+  void allowScalarAdapters_supplierBuilderAndFactory() {
+    JsonAdapter<Object> adapter = adapter();
+    AdapterFactory factory = (type, jsonb) -> type == Long.class ? adapter : null;
+
+    Jsonb jsonb = Jsonb.builder()
+      .allowScalarAdapters(true)
+      .add(String.class, () -> adapter)
+      .add(Integer.class, j -> adapter)
+      .add(factory)
+      .build();
+
+    assertThat(jsonb.type(String.class).list().fromJson("[\"a\"]")).containsExactly((String) null);
+    assertThat(jsonb.type(Integer.class).list().fromJson("[42]")).containsExactly((Integer) null);
+    assertThat(jsonb.type(Long.class).list().fromJson("[42]")).containsExactly((Long) null);
+  }
+
+  @Test
+  void allowScalarAdapters_false_rejects() {
+    assertThatThrownBy(() -> Jsonb.builder().allowScalarAdapters(true).add(int.class, adapter()).allowScalarAdapters(false).build())
+      .isInstanceOf(IllegalArgumentException.class)
+      .hasMessageContaining("allowScalarAdapters");
   }
 
   @Test

@@ -288,6 +288,8 @@ final class DJsonb implements Jsonb {
     static final Jsonb DEFAULT = Jsonb.builder().build();
 
     private final List<AdapterFactory> factories = new ArrayList<>();
+    private final List<Type> scalarAdapterTypes = new ArrayList<>();
+    private boolean allowScalarAdapters;
     private boolean failOnUnknown;
     private boolean failOnNullPrimitives;
     private boolean strictPropertyNames;
@@ -372,6 +374,12 @@ final class DJsonb implements Jsonb {
     }
 
     @Override
+    public Builder allowScalarAdapters(boolean allowScalarAdapters) {
+      this.allowScalarAdapters = allowScalarAdapters;
+      return this;
+    }
+
+    @Override
     public Builder bufferRecycling(BufferRecycleStrategy strategy) {
       this.strategy = strategy;
       return this;
@@ -385,19 +393,19 @@ final class DJsonb implements Jsonb {
 
     @Override
     public Builder add(Type type, AdapterBuilder builder) {
-      rejectDirectScalar(type);
+      registerScalarType(type);
       return add(newAdapterFactory(type, builder));
     }
 
     @Override
     public <T> Builder add(Type type, JsonAdapter<T> jsonAdapter) {
-      rejectDirectScalar(type);
+      registerScalarType(type);
       return add(newAdapterFactory(type, jsonAdapter));
     }
 
     @Override
     public <T> Builder add(Type type, Supplier<JsonAdapter<T>> jsonAdapter) {
-      rejectDirectScalar(type);
+      registerScalarType(type);
       return add(newAdapterFactory(type, jsonAdapter));
     }
 
@@ -410,7 +418,7 @@ final class DJsonb implements Jsonb {
     @Override
     public Builder add(AdapterFactory factory) {
       requireNonNull(factory);
-      factories.add(new DirectScalarAdapterGuard(factory));
+      factories.add(factory);
       return this;
     }
 
@@ -437,6 +445,9 @@ final class DJsonb implements Jsonb {
         return DEFAULT;
       }
       registerComponents();
+      if (!allowScalarAdapters) {
+        rejectDirectScalarAdapters();
+      }
       return new DJsonb(adapter, factories, serializeNulls, serializeEmpty, failOnUnknown, failOnNullPrimitives, strictPropertyNames, parserMaxNumberDigits, parserMaxStringBuffer, parserMaxRawBuffer, mathTypesAsString, calendarAsString, strategy);
     }
 
@@ -457,11 +468,17 @@ final class DJsonb implements Jsonb {
         || HYBRID_POOL != strategy;
     }
 
-    private static void rejectDirectScalar(Type type) {
-      requireNonNull(type);
-      if (isDirectScalar(type)) {
-        throw directScalarAdapterException(type);
+    private void registerScalarType(Type type) {
+      if (isDirectScalar(requireNonNull(type))) {
+        scalarAdapterTypes.add(type);
       }
+    }
+
+    private void rejectDirectScalarAdapters() {
+      if (!scalarAdapterTypes.isEmpty()) {
+        throw directScalarAdapterException(scalarAdapterTypes.get(0));
+      }
+      factories.replaceAll(DirectScalarAdapterGuard::new);
     }
 
     private static boolean isDirectScalar(Type type) {
@@ -478,7 +495,8 @@ final class DJsonb implements Jsonb {
 
     private static IllegalArgumentException directScalarAdapterException(Type type) {
       return new IllegalArgumentException(
-        "Custom adapters are not supported for direct scalar type '" + type.getTypeName() + "'");
+        "Custom adapters are not supported for direct scalar type '" + type.getTypeName()
+          + "'. To use them, compile with -Ajsonb.directScalars=false and set Jsonb.builder().allowScalarAdapters(true)");
     }
 
     private static final class DirectScalarAdapterGuard implements AdapterFactory {
