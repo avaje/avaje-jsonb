@@ -36,7 +36,6 @@ final class HybridBufferRecycler implements BufferRecycler {
 
   private static final BufferRecycler NATIVE_RECYCLER = ThreadLocalPool.shared();
   private static final BufferRecycler VIRTUAL_RECYCLER = StripedLockFreePool.shared();
-  private static final boolean VT_ENABLED = Runtime.version().feature() >= 21;
 
   private HybridBufferRecycler() {}
 
@@ -46,21 +45,21 @@ final class HybridBufferRecycler implements BufferRecycler {
 
   @Override
   public JsonGenerator generator(JsonOutput target) {
-    return VT_ENABLED && ThreadFunctions.isVirtual()
+    return ThreadFunctions.isVirtual()
       ? VIRTUAL_RECYCLER.generator(target)
       : NATIVE_RECYCLER.generator(target);
   }
 
   @Override
   public JsonParser parser(byte[] bytes, ParserLimits limits) {
-    return VT_ENABLED && ThreadFunctions.isVirtual()
+    return ThreadFunctions.isVirtual()
       ? VIRTUAL_RECYCLER.parser(bytes, limits)
       : NATIVE_RECYCLER.parser(bytes, limits);
   }
 
   @Override
   public JsonParser parser(InputStream in, ParserLimits limits) {
-    return VT_ENABLED && ThreadFunctions.isVirtual()
+    return ThreadFunctions.isVirtual()
       ? VIRTUAL_RECYCLER.parser(in, limits)
       : NATIVE_RECYCLER.parser(in, limits);
   }
