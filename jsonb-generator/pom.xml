@@ -11,7 +11,7 @@
   <name>avaje jsonb generator</name>
   <description>annotation processor generating source code json adapters for avaje-jsonb</description>
   <properties>
-    <avaje.prisms.version>2.2</avaje.prisms.version>
+    <avaje.prisms.version>2.3</avaje.prisms.version>
   </properties>
 
   <licenses>
@@ -72,7 +72,7 @@
     <dependency>
       <groupId>io.avaje</groupId>
       <artifactId>junit</artifactId>
-      <version>1.8</version>
+      <version>17.0</version>
       <scope>test</scope>
     </dependency>
   </dependencies>
