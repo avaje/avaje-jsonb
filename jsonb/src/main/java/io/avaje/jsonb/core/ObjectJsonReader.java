@@ -8,6 +8,7 @@ import java.math.BigInteger;
 import java.util.ArrayDeque;
 import java.util.Collection;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -198,7 +199,21 @@ final class ObjectJsonReader implements JsonReader {
 
   @Override
   public Token currentToken() {
-    throw new IllegalStateException("not called");
+    if (currentValue instanceof List) {
+      return Token.BEGIN_ARRAY;
+    } else if (currentValue instanceof Map) {
+      return Token.BEGIN_OBJECT;
+    } else if (currentValue instanceof String || currentValue instanceof byte[]) {
+      return Token.STRING;
+    } else if (currentValue instanceof Integer || currentValue instanceof Long || currentValue instanceof Double || currentValue instanceof BigDecimal || currentValue instanceof BigInteger) {
+      return Token.NUMBER;
+    } else if (currentValue instanceof Boolean) {
+      return Token.BOOLEAN;
+    } else if (currentValue == null) {
+      return Token.NULL;
+    } else {
+      throw new IllegalStateException("Unrecognized type " + currentValue);
+    }
   }
 
   @Override
