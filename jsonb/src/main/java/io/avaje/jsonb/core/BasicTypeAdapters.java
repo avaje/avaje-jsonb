@@ -52,6 +52,7 @@ final class BasicTypeAdapters {
         if (type == Byte.class) return new ByteAdapter().nullSafe();
         if (type == Character.class) return new CharacterAdapter().nullSafe();
         if (type == Short.class) return new ShortAdapter().nullSafe();
+        if (type == Void.class) return new VoidAdapter().nullSafe();
         if (type == Object.class) return new ObjectJsonAdapter(jsonb).nullSafe();
         if (type == UUID.class) return new UuidAdapter().nullSafe();
         if (type == URL.class) return new UrlAdapter().nullSafe();
@@ -294,6 +295,23 @@ final class BasicTypeAdapters {
       return value;
     } else {
       throw new JsonDataException(String.format("Expected %s but was %s at path %s", typeMessage, value, reader.location()));
+    }
+  }
+
+  private static final class VoidAdapter implements JsonAdapter<Void> {
+    @Override
+    public Void fromJson(JsonReader reader) {
+      throw new JsonDataException(String.format("Void is not constructable, tried to parse %s at %s", reader.readRaw(), reader.location()));
+    }
+
+    @Override
+    public void toJson(JsonWriter writer, Void value) {
+      throw new IllegalStateException("Void is not constructable");
+    }
+
+    @Override
+    public String toString() {
+      return "JsonAdapter(Void)";
     }
   }
 
