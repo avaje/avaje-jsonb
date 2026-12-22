@@ -445,6 +445,18 @@ public interface Jsonb {
     Builder calendarAsString(boolean calendarAsString);
 
     /**
+     * Set to true to allow custom adapters for the direct scalar types ({@code String},
+     * {@code boolean}/{@code Boolean}, {@code int}/{@code Integer}, {@code long}/{@code Long} and
+     * {@code double}/{@code Double}). Defaults to false, where registering such an adapter fails
+     * on {@link #build()}.
+     *
+     * <p>Only set this when the generated adapters are compiled with the annotation
+     * processor option {@code -Ajsonb.directScalars=false}, so that they delegate to the
+     * registered adapters.
+     */
+    Builder allowScalarAdapters(boolean allowScalarAdapters);
+
+    /**
      * Determines how byte buffers are recycled
      */
     Builder bufferRecycling(BufferRecycleStrategy strategy);
@@ -498,8 +510,8 @@ public interface Jsonb {
      * Add a JsonAdapter to use for the given type.
      *
      * <p>Adapters cannot be registered for {@code String}, {@code boolean}/{@code Boolean},
-     * {@code int}/{@code Integer}, {@code long}/{@code Long}, or {@code double}/{@code Double}.
-     * These scalar types are handled directly by generated adapters.
+     * {@code int}/{@code Integer}, {@code long}/{@code Long}, or {@code double}/{@code Double}
+     * unless {@link #allowScalarAdapters(boolean)} is set.
      */
     <T> Builder add(Type type, JsonAdapter<T> jsonAdapter);
 
