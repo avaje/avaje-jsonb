@@ -301,7 +301,7 @@ final class BasicTypeAdapters {
   private static final class VoidAdapter implements JsonAdapter<Void> {
     @Override
     public Void fromJson(JsonReader reader) {
-      throw new IllegalStateException("Void is not constructable");
+      throw new JsonDataException(String.format("Void is not constructable, tried to parse %s at %s", reader.readRaw(), reader.location()));
     }
 
     @Override
