@@ -169,6 +169,17 @@ class NumberParserDoubleTest {
   }
 
   @Test
+  void readInt_overflowThatWrapsToPositive() {
+    // value * 10 wraps past the int range and back, so the sign alone does not show the overflow
+    for (final String number :
+        new String[] {
+          "8717114834", "-9889721400", "4294967297", "-4294967297", "21474836470", "99999999999", "1e10", "-1e10"
+        }) {
+      assertThatThrownBy(() -> readInt(number)).as(number).isInstanceOf(JsonDataException.class);
+    }
+  }
+
+  @Test
   void readLong_valid() {
     for (final String number :
         new String[] {
@@ -182,6 +193,17 @@ class NumberParserDoubleTest {
   void readLong_invalid() {
     for (final String number :
         new String[] {"9223372036854775808", "-9223372036854775809", "01", "1.5", "-"}) {
+      assertThatThrownBy(() -> readLong(number)).as(number).isInstanceOf(JsonDataException.class);
+    }
+  }
+
+  @Test
+  void readLong_overflowThatWrapsToPositive() {
+    // value * 10 wraps past the long range and back, so the sign alone does not show the overflow
+    for (final String number :
+        new String[] {
+          "80510312883181996120", "-80510312883181996120", "18446744073709551617", "99999999999999999999", "1e19", "-1e19"
+        }) {
       assertThatThrownBy(() -> readLong(number)).as(number).isInstanceOf(JsonDataException.class);
     }
   }

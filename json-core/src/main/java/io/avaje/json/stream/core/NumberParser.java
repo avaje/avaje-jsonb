@@ -120,13 +120,13 @@ final class NumberParser {
         else if (i == end - 1 && buf[i] == '.') numberException(reader, start, end, "Number ends with a dot");
         final BigDecimal v = parseNumberGeneric(reader.prepareBuffer(start, end - start), end - start, reader, false);
         if (v.scale() > 0) numberException(reader, start, end, "Expecting int but found decimal value", v);
-        return v.intValue();
+        return intValueExact(v, reader, start, end);
 
       }
-      value = (value << 3) + (value << 1) + ind;
-      if (value < 0) {
+      if (value > (Integer.MAX_VALUE - ind) / 10) {
         numberException(reader, start, end, "Integer overflow detected");
       }
+      value = value * 10 + ind;
     }
     return value;
   }
@@ -142,12 +142,12 @@ final class NumberParser {
         else if (i == end - 1 && buf[i] == '.') numberException(reader, start, end, "Number ends with a dot");
         final BigDecimal v = parseNumberGeneric(reader.prepareBuffer(start, end - start), end - start, reader, false);
         if (v.scale() > 0) numberException(reader, start, end, "Expecting int but found decimal value", v);
-        return v.intValue();
+        return intValueExact(v, reader, start, end);
       }
-      value = (value << 3) + (value << 1) - ind;
-      if (value > 0) {
+      if (value < (Integer.MIN_VALUE + ind) / 10) {
         numberException(reader, start, end, "Integer overflow detected");
       }
+      value = value * 10 - ind;
     }
     return value;
   }
@@ -239,10 +239,10 @@ final class NumberParser {
           if (i > start + 1 && reader.allWhitespace(i, end)) return value;
           return parseLongGeneric(reader, start, end);
         }
-        value = (value << 3) + (value << 1) - ind;
-        if (value > 0) {
+        if (value < (Long.MIN_VALUE + ind) / 10) {
           numberException(reader, start, end, "Long overflow detected");
         }
+        value = value * 10 - ind;
       }
       if (leadingZero && i > start + 2) {
         numberException(reader, start, end, "Leading zero is not allowed");
@@ -261,10 +261,10 @@ final class NumberParser {
         else if (ch != '+' && i > start && reader.allWhitespace(i, end)) return value;
         return parseLongGeneric(reader, start, end);
       }
-      value = (value << 3) + (value << 1) + ind;
-      if (value < 0) {
+      if (value > (Long.MAX_VALUE - ind) / 10) {
         numberException(reader, start, end, "Long overflow detected");
       }
+      value = value * 10 + ind;
     }
     if (leadingZero && i > start + 1) {
       numberException(reader, start, end, "Leading zero is not allowed");
@@ -278,7 +278,21 @@ final class NumberParser {
     if (len > 0 && buf[len - 1] == '.') numberException(reader, start, end, "Number ends with a dot");
     final BigDecimal v = parseNumberGeneric(buf, len, reader, false);
     if (v.scale() > 0) numberException(reader, start, end, "Expecting long, but found decimal value ", v);
-    return v.longValue();
+    try {
+      return v.longValueExact();
+    } catch (ArithmeticException e) {
+      numberException(reader, start, end, "Long overflow detected");
+      return 0;
+    }
+  }
+
+  private static int intValueExact(final BigDecimal v, final JParser reader, final int start, final int end) {
+    try {
+      return v.intValueExact();
+    } catch (ArithmeticException e) {
+      numberException(reader, start, end, "Integer overflow detected");
+      return 0;
+    }
   }
 
   private static class NumberInfo {
